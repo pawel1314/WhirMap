@@ -775,7 +775,73 @@ function App() {
     const updated: AppNode = await response.json();
     setNodes((currentNodes) => currentNodes.map((node) => node.id === updated.id ? updated : node));
   }
+function openSelectedNodePanel() {
+  if (!selectedNode) return;
 
+  let url = selectedNode.data.managementUrl?.trim();
+
+  if (!url && selectedNode.data.ip) {
+    const port = selectedNode.data.managementPort;
+    url = `http://${selectedNode.data.ip}${port ? `:${port}` : ''}`;
+  }
+
+  if (!url) {
+    setMessageText('No management URL or IP address configured.');
+    return;
+  }
+
+  if (!/^https?:\/\//i.test(url)) {
+    url = `http://${url}`;
+  }
+
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function downloadRdpFile(
+  host: string | null | undefined,
+  connectionName: string
+) {
+  if (!selectedNode || !host) {
+    setMessageText(`No address configured for ${connectionName}.`);
+    return;
+  }
+
+  const port = selectedNode.data.rdpPort ?? 3389;
+  const username = selectedNode.data.rdpUsername?.trim() ?? '';
+  const safeLabel = selectedNode.data.label.replace(
+    /[^a-zA-Z0-9_-]+/g,
+    '-'
+  );
+
+  const rdpContent = [
+    `full address:s:${host}:${port}`,
+    username ? `username:s:${username}` : '',
+    'prompt for credentials:i:1',
+    'authentication level:i:2',
+    'enablecredsspsupport:i:1',
+    'screen mode id:i:2',
+    'session bpp:i:32',
+    'compression:i:1',
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+
+  const blob = new Blob([rdpContent], {
+    type: 'application/x-rdp',
+  });
+
+  const downloadUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = downloadUrl;
+  link.download = `${safeLabel}-${connectionName}.rdp`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(downloadUrl);
+}
   async function deleteSelectedNode() {
     if (!selectedNode || !isAdmin) return;
     const nodeToDelete = selectedNode;
@@ -1283,6 +1349,38 @@ function App() {
 
                 <div className="node-modal-actions">
                   {isAdmin && <button onClick={saveSelectedNode}>Save changes</button>}
+                  {selectedNode.data.managementUrl || selectedNode.data.ip ? (
+  <button
+    type="button"
+    className="secondary"
+    onClick={openSelectedNodePanel}
+  >
+    Open management panel
+  </button>
+) : null}
+
+{selectedNode.data.rdpEnabled && selectedNode.data.ip ? (
+  <button
+    type="button"
+    className="secondary"
+    onClick={() => downloadRdpFile(selectedNode.data.ip, 'LAN')}
+  >
+    RDP via LAN
+  </button>
+) : null}
+
+{selectedNode.data.rdpEnabled &&
+selectedNode.data.tailscaleIp ? (
+  <button
+    type="button"
+    className="secondary"
+    onClick={() =>
+      downloadRdpFile(selectedNode.data.tailscaleIp, 'Tailscale')
+    }
+  >
+    RDP via Tailscale
+  </button>
+) : null}
                   {selectedNode.data.childMapId && <button className="secondary" onClick={() => requestOpenChildMap(selectedNode)}>Open child map</button>}
                   {isAdmin && !selectedNode.data.childMapId && <button className="secondary" onClick={createChildMap}>Create child map</button>}
                   {isAdmin && <button className="danger" onClick={deleteSelectedNode}>Delete device</button>}
