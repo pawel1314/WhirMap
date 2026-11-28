@@ -83,6 +83,39 @@ class Node(Base):
     # Stores device type id. Default type is always "device".
     type: Mapped[str] = mapped_column(String, default="device")
     ip: Mapped[str | None] = mapped_column(String, nullable=True)
+        # Extended network/device information
+    wan_ip: Mapped[str | None] = mapped_column(String, nullable=True)
+    mac_address: Mapped[str | None] = mapped_column(String, nullable=True)
+    management_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    management_url: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Wi-Fi / physical information
+    ssid: Mapped[str | None] = mapped_column(String, nullable=True)
+    connection_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    location: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Device access information
+    device_username: Mapped[str | None] = mapped_column(String, nullable=True)
+    device_password: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Notes
+    notes: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Tailscale
+    tailscale_ip: Mapped[str | None] = mapped_column(String, nullable=True)
+    tailscale_dns: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Remote Desktop
+    rdp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    rdp_port: Mapped[int] = mapped_column(Integer, default=3389)
+    rdp_username: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Internet speed test
+    speed_download_mbps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    speed_upload_mbps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    speed_ping_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    speed_jitter_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    speed_last_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     x: Mapped[float] = mapped_column(Float, default=100)
     y: Mapped[float] = mapped_column(Float, default=100)
     child_map_id: Mapped[str | None] = mapped_column(String, ForeignKey("maps.id"), nullable=True)
