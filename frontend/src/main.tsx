@@ -75,6 +75,26 @@ type NodeData = Record<string, unknown> & {
   deviceIcon: string;
   groupIds: string[];
   ip?: string | null;
+  
+  wanIp?: string | null; 
+  macAddress?: string | null; 
+  managementPort?: number | null; 
+  managementUrl?: string | null; 
+  ssid?: string | null; 
+  connectionType?: string | null; 
+  location?: string | null; 
+  deviceUsername?: string | null; 
+  notes?: string | null; 
+  tailscaleIp?: string | null; 
+  tailscaleDns?: string | null; 
+  rdpEnabled?: boolean; 
+  rdpPort?: number | null; 
+  rdpUsername?: string | null; 
+  speedDownloadMbps?: number | null; 
+  speedUploadMbps?: number | null; 
+  speedPingMs?: number | null; 
+  speedJitterMs?: number | null; 
+  speedLastCheckedAt?: string | null;
   childMapId?: string | null;
   monitorEnabled: boolean;
   status: NodeStatus;
