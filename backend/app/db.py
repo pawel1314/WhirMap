@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from .models import Base, DeviceType, Group, Map, Node, NodeGroup, User, new_id
@@ -22,6 +22,46 @@ SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    
+    # Add custom Node columns to existing SQLite databases.
+    # create_all() creates tables but does not alter existing tables.
+    node_columns = {
+        "wan_ip": "VARCHAR",
+        "mac_address": "VARCHAR",
+        "management_port": "INTEGER",
+        "management_url": "VARCHAR",
+        "ssid": "VARCHAR",
+        "connection_type": "VARCHAR",
+        "location": "VARCHAR",
+        "device_username": "VARCHAR",
+        "device_password": "VARCHAR",
+        "notes": "VARCHAR",
+        "tailscale_ip": "VARCHAR",
+        "tailscale_dns": "VARCHAR",
+        "rdp_enabled": "BOOLEAN DEFAULT 0",
+        "rdp_port": "INTEGER DEFAULT 3389",
+        "rdp_username": "VARCHAR",
+        "speed_download_mbps": "FLOAT",
+        "speed_upload_mbps": "FLOAT",
+        "speed_ping_ms": "FLOAT",
+        "speed_jitter_ms": "FLOAT",
+        "speed_last_checked_at": "DATETIME",
+    }
+
+    inspector = inspect(engine)
+    existing_columns = {
+        column["name"] for column in inspector.get_columns("nodes")
+    }
+
+    with engine.begin() as connection:
+        for column_name, column_type in node_columns.items():
+            if column_name not in existing_columns:
+                connection.execute(
+                    text(
+                        f'ALTER TABLE nodes ADD COLUMN '
+                        f'"{column_name}" {column_type}'
+                    )
+                )
     with SessionLocal() as db:
         default_type = db.get(DeviceType, "device")
         if not default_type:
