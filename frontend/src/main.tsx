@@ -734,7 +734,14 @@ function App() {
     const ssid = (document.getElementById('node-ssid') as HTMLInputElement).value; 
     const connectionType = (document.getElementById('node-connection-type') as HTMLSelectElement).value; 
     const location = (document.getElementById('node-location') as HTMLInputElement).value; 
-    const deviceUsername = (document.getElementById('node-device-username') as HTMLInputElement).value; 
+    const deviceUsername = (document.getElementById('node-device-username') as HTMLInputElement).value;
+    const devicePasswordInput =
+      document.getElementById('node-device-password') as HTMLInputElement;
+
+    const devicePassword =
+      devicePasswordInput.dataset.revealed === 'true'
+        ? ''
+        : devicePasswordInput.value;
     const tailscaleIp = (document.getElementById('node-tailscale-ip') as HTMLInputElement).value; 
     const tailscaleDns = (document.getElementById('node-tailscale-dns') as HTMLInputElement).value; 
     const rdpPortValue = (document.getElementById('node-rdp-port') as HTMLInputElement).value; 
@@ -758,7 +765,8 @@ function App() {
         management_port: managementPort, 
         management_url: managementUrl, 
         ssid, connection_type: connectionType, 
-        location, device_username: deviceUsername, 
+        location, device_username: deviceUsername,
+        ...(devicePassword ? { device_password: devicePassword } : {}),
         notes, tailscale_ip: tailscaleIp, 
         tailscale_dns: tailscaleDns, 
         rdp_enabled: rdpEnabled, 
@@ -807,6 +815,88 @@ function App() {
   } catch (error) {
     setMessageText(
       error instanceof Error ? error.message : 'Speed test failed'
+    );
+  }
+}
+  async function getSelectedNodeCredentials() {
+  if (!selectedNode || !isAdmin) {
+    throw new Error('Administrator access required');
+  }
+
+  const response = await authFetch(
+    `${API}/api/nodes/${selectedNode.id}/credentials`
+  );
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.detail || 'Unable to load credentials');
+  }
+
+  return (await response.json()) as {
+    username: string | null;
+    password: string | null;
+  };
+}
+
+async function showSelectedNodePassword() {
+  try {
+    const credentials = await getSelectedNodeCredentials();
+    const passwordInput = document.getElementById(
+      'node-device-password'
+    ) as HTMLInputElement | null;
+
+    if (!passwordInput) return;
+
+    if (!credentials.password) {
+      setMessageText('No password is stored for this device.');
+      return;
+    }
+
+    passwordInput.value = credentials.password;
+    passwordInput.type = 'text';
+    passwordInput.dataset.revealed = 'true';
+
+    setMessageText('Password revealed.');
+  } catch (error) {
+    setMessageText(
+      error instanceof Error
+        ? error.message
+        : 'Unable to load password'
+    );
+  }
+}
+
+async function hideSelectedNodePassword() {
+  const passwordInput = document.getElementById(
+    'node-device-password'
+  ) as HTMLInputElement | null;
+
+  if (!passwordInput) return;
+
+  passwordInput.value = '';
+  passwordInput.type = 'password';
+  delete passwordInput.dataset.revealed;
+
+  setMessageText('Password hidden.');
+}
+
+async function copySelectedNodePassword() {
+  try {
+    const credentials = await getSelectedNodeCredentials();
+
+    if (!credentials.password) {
+      setMessageText('No password is stored for this device.');
+      return;
+    }
+
+    await navigator.clipboard.writeText(credentials.password);
+
+    setMessageText('Password copied to clipboard.');
+  } catch (error) {
+    setMessageText(
+      error instanceof Error
+        ? error.message
+        : 'Unable to copy password'
     );
   }
 }
@@ -1281,10 +1371,47 @@ function downloadRdpFile(
                         <label>Location</label> 
                         <input id="node-location" defaultValue={selectedNode.data.location ?? ''} placeholder="Office, Living room..." disabled={!isAdmin} /> 
                         
-                        <label>Login</label> 
-                        <input id="node-device-username" defaultValue={selectedNode.data.deviceUsername ?? ''} disabled={!isAdmin} /> 
-                        
-                        <label>Tailscale IP</label> 
+                        <label>Login</label>
+                        <input id="node-device-username" defaultValue={selectedNode.data.deviceUsername ?? ''} disabled={!isAdmin} />
+
+                        <label>Password</label>
+                        <input
+                          id="node-device-password"
+                          type="password"
+                          placeholder="Leave empty to keep current password"
+                          autoComplete="new-password"
+                          disabled={!isAdmin}
+                        />
+
+                       <div className="credential-actions">
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={showSelectedNodePassword}
+                          disabled={!isAdmin}
+                        >
+                          Show password
+                        </button>
+                      
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={hideSelectedNodePassword}
+                          disabled={!isAdmin}
+                        >
+                          Hide
+                        </button>
+                      
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={copySelectedNodePassword}
+                          disabled={!isAdmin}
+                        >
+                          Copy password
+                        </button>
+                      </div>                       
+                        <label>Tailscale IP</label>
                         <input id="node-tailscale-ip" defaultValue={selectedNode.data.tailscaleIp ?? ''} placeholder="100.x.x.x" disabled={!isAdmin} /> 
                         
                         <label>Tailscale MagicDNS</label> 
