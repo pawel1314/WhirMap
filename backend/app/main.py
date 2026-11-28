@@ -33,7 +33,13 @@ from .models import (
     UserGroup,
     new_id,
 )
-from .security import hash_password, new_session_token, verify_password
+from .security import (
+    decrypt_device_password,
+    encrypt_device_password,
+    hash_password,
+    new_session_token,
+    verify_password,
+)
 
 app = FastAPI(title="Whiracle WhirMap", version="0.1.1")
 
@@ -1009,7 +1015,11 @@ def create_node(map_id: str, payload: CreateNodePayload, _: User = Depends(requi
         connection_type=payload.connection_type or None,
         location=payload.location or None,
         device_username=payload.device_username or None,
-        device_password=payload.device_password or None,
+        device_password=(
+            encrypt_device_password(payload.device_password)
+            if payload.device_password
+            else None
+),
         notes=payload.notes or None,
         tailscale_ip=payload.tailscale_ip or None,
         tailscale_dns=payload.tailscale_dns or None,
@@ -1040,6 +1050,14 @@ def patch_node(node_id: str, payload: PatchNodePayload, _: User = Depends(requir
     for key, value in data.items():
         if key == "group_ids":
             continue
+
+        if key == "device_password":
+            if value:
+                node.device_password = encrypt_device_password(value)
+            elif value == "":
+                node.device_password = None
+            continue
+            
         if key == "monitor_enabled" and value is False:
             node.status = "disabled"
             node.latency_ms = None
@@ -1053,6 +1071,36 @@ def patch_node(node_id: str, payload: PatchNodePayload, _: User = Depends(requir
     db.commit()
     db.refresh(node)
     return node_to_react_flow(db, node)
+
+@app.get("/api/nodes/{node_id}/credentials")
+def get_node_credentials(
+    node_id: str,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, str | None]:
+    node = db.get(Node, node_id)
+
+    if not node:
+        raise HTTPException(
+            status_code=404,
+            detail="Node not found",
+        )
+
+    password = None
+
+    if node.device_password:
+        try:
+            password = decrypt_device_password(node.device_password)
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to decrypt device password",
+            ) from exc
+
+    return {
+        "username": node.device_username,
+        "password": password,
+    }
 
 @app.post("/api/nodes/{node_id}/speedtest")
 async def run_node_speedtest(
