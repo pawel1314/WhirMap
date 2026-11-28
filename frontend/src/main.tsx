@@ -775,6 +775,43 @@ function App() {
     const updated: AppNode = await response.json();
     setNodes((currentNodes) => currentNodes.map((node) => node.id === updated.id ? updated : node));
   }
+  async function runSelectedNodeSpeedtest() {
+  if (!selectedNode || !isAdmin) return;
+
+  setMessageText('Running speed test... This may take a moment.');
+
+  try {
+    const response = await authFetch(
+      `${API}/api/nodes/${selectedNode.id}/speedtest`,
+      {
+        method: 'POST',
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw new Error(error?.detail || 'Speed test failed');
+    }
+
+    const updatedNode = await response.json();
+
+    setNodes((currentNodes) =>
+      currentNodes.map((currentNode) =>
+        currentNode.id === selectedNode.id ? updatedNode : currentNode
+      )
+    );
+
+    setSelectedNode(updatedNode);
+
+    setMessageText(
+      `Speed test complete: Download ${updatedNode.data.speedDownloadMbps ?? '-'} Mbps, Upload ${updatedNode.data.speedUploadMbps ?? '-'} Mbps, Ping ${updatedNode.data.speedPingMs ?? '-'} ms`
+    );
+  } catch (error) {
+    setMessageText(
+      error instanceof Error ? error.message : 'Speed test failed'
+    );
+  }
+}
 function openSelectedNodePanel() {
   if (!selectedNode) return;
 
@@ -1346,9 +1383,55 @@ function downloadRdpFile(
                     </div>
                   </aside>
                 </div>
+<div className="node-speedtest-results">
+  <strong>Speed Test</strong>
 
+  <div>
+    Download:{' '}
+    {selectedNode.data.speedDownloadMbps != null
+      ? `${selectedNode.data.speedDownloadMbps} Mbps`
+      : 'Not tested'}
+  </div>
+
+  <div>
+    Upload:{' '}
+    {selectedNode.data.speedUploadMbps != null
+      ? `${selectedNode.data.speedUploadMbps} Mbps`
+      : 'Not tested'}
+  </div>
+
+  <div>
+    Ping:{' '}
+    {selectedNode.data.speedPingMs != null
+      ? `${selectedNode.data.speedPingMs} ms`
+      : 'Not tested'}
+  </div>
+
+  <div>
+    Jitter:{' '}
+    {selectedNode.data.speedJitterMs != null
+      ? `${selectedNode.data.speedJitterMs} ms`
+      : 'N/A'}
+  </div>
+
+  <div>
+    Last test:{' '}
+    {selectedNode.data.speedLastCheckedAt
+      ? new Date(selectedNode.data.speedLastCheckedAt).toLocaleString()
+      : 'Never'}
+  </div>
+</div>
                 <div className="node-modal-actions">
                   {isAdmin && <button onClick={saveSelectedNode}>Save changes</button>}
+                  {isAdmin && (
+  <button
+    type="button"
+    className="secondary"
+    onClick={runSelectedNodeSpeedtest}
+  >
+    Run Speed Test
+  </button>
+)}
                   {selectedNode.data.managementUrl || selectedNode.data.ip ? (
   <button
     type="button"
