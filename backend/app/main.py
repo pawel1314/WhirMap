@@ -5,6 +5,7 @@ import os
 import platform
 import re
 import subprocess
+import speedtest
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -1053,6 +1054,50 @@ def patch_node(node_id: str, payload: PatchNodePayload, _: User = Depends(requir
     db.refresh(node)
     return node_to_react_flow(db, node)
 
+@app.post("/api/nodes/{node_id}/speedtest")
+async def run_node_speedtest(
+    node_id: str,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    node = db.get(Node, node_id)
+    if not node:
+        raise HTTPException(status_code=404, detail="Node not found")
+
+    def run_test() -> dict[str, float]:
+        tester = speedtest.Speedtest()
+        tester.get_best_server()
+
+        download_bps = tester.download()
+        upload_bps = tester.upload()
+        ping_ms = float(tester.results.ping or 0)
+
+        return {
+            "download": round(download_bps / 1_000_000, 2),
+            "upload": round(upload_bps / 1_000_000, 2),
+            "ping": round(ping_ms, 2),
+        }
+
+    try:
+        result = await asyncio.to_thread(run_test)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Speed test failed: {exc}",
+        ) from exc
+
+    node.speed_download_mbps = result["download"]
+    node.speed_upload_mbps = result["upload"]
+    node.speed_ping_ms = result["ping"]
+    node.speed_jitter_ms = None
+    node.speed_last_checked_at = datetime.utcnow()
+    node.updated_at = datetime.utcnow()
+
+    db.add(node)
+    db.commit()
+    db.refresh(node)
+
+    return node_to_react_flow(db, node)
 
 @app.delete("/api/nodes/{node_id}")
 def delete_node(node_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)) -> dict[str, Any]:
