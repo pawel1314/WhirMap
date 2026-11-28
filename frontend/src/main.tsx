@@ -727,12 +727,46 @@ function App() {
     const label = (document.getElementById('node-label') as HTMLInputElement).value;
     const deviceType = (document.getElementById('node-type') as HTMLSelectElement).value;
     const ip = (document.getElementById('node-ip') as HTMLInputElement).value;
+    const wanIp = (document.getElementById('node-wan-ip') as HTMLInputElement).value; 
+    const macAddress = (document.getElementById('node-mac') as HTMLInputElement).value; 
+    const managementPortValue = (document.getElementById('node-management-port') as HTMLInputElement).value; 
+    const managementUrl = (document.getElementById('node-management-url') as HTMLInputElement).value; 
+    const ssid = (document.getElementById('node-ssid') as HTMLInputElement).value; 
+    const connectionType = (document.getElementById('node-connection-type') as HTMLSelectElement).value; 
+    const location = (document.getElementById('node-location') as HTMLInputElement).value; 
+    const deviceUsername = (document.getElementById('node-device-username') as HTMLInputElement).value; 
+    const tailscaleIp = (document.getElementById('node-tailscale-ip') as HTMLInputElement).value; 
+    const tailscaleDns = (document.getElementById('node-tailscale-dns') as HTMLInputElement).value; 
+    const rdpPortValue = (document.getElementById('node-rdp-port') as HTMLInputElement).value; 
+    const rdpUsername = (document.getElementById('node-rdp-username') as HTMLInputElement).value; 
+    const rdpEnabled = (document.getElementById('node-rdp-enabled') as HTMLInputElement).checked; 
+    const notes = (document.getElementById('node-notes') as HTMLTextAreaElement).value; 
+    
+    const managementPort = managementPortValue === '' ? null : Number(managementPortValue); 
+    const rdpPort = rdpPortValue === '' ? null : Number(rdpPortValue);
     const monitorEnabled = (document.getElementById('node-monitor') as HTMLInputElement).checked;
     const groupIds = selectedPopoverGroupIds();
     const response = await authFetch(`${API}/api/nodes/${selectedNode.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label, type: deviceType, ip, monitor_enabled: monitorEnabled, group_ids: groupIds }),
+      body: JSON.stringify({
+        label, 
+        type: deviceType, 
+        ip, 
+        wan_ip: wanIp, 
+        mac_address: macAddress, 
+        management_port: managementPort, 
+        management_url: managementUrl, 
+        ssid, connection_type: connectionType, 
+        location, device_username: deviceUsername, 
+        notes, tailscale_ip: tailscaleIp, 
+        tailscale_dns: tailscaleDns, 
+        rdp_enabled: rdpEnabled, 
+        rdp_port: rdpPort, 
+        rdp_username: rdpUsername, 
+        monitor_enabled: monitorEnabled, 
+        group_ids: groupIds, 
+      }),
     });
     if (!response.ok) {
       setMessageText(await response.text());
@@ -1119,7 +1153,55 @@ function App() {
 
                         <label>IP / hostname</label>
                         <input id="node-ip" defaultValue={selectedNode.data.ip ?? ''} key={`ip-modal-${selectedNode.id}`} placeholder="8.8.8.8" disabled={!isAdmin} />
-
+                        <label>WAN IP</label> 
+                        <input id="node-wan-ip" defaultValue={selectedNode.data.wanIp ?? ''} disabled={!isAdmin} /> 
+                        
+                        <label>MAC address</label> 
+                        <input id="node-mac" defaultValue={selectedNode.data.macAddress ?? ''} placeholder="AA:BB:CC:DD:EE:FF" disabled={!isAdmin} /> 
+                        
+                        <label>Management port</label> 
+                        <input id="node-management-port" type="number" defaultValue={selectedNode.data.managementPort ?? ''} placeholder="443" disabled={!isAdmin} /> 
+                        
+                        <label>Management URL</label> 
+                        <input id="node-management-url" defaultValue={selectedNode.data.managementUrl ?? ''} placeholder="https://192.168.1.1" disabled={!isAdmin} /> 
+                       
+                        <label>SSID</label> 
+                        <input id="node-ssid" defaultValue={selectedNode.data.ssid ?? ''} disabled={!isAdmin} /> 
+                        
+                        <label>Connection type</label> 
+                        <select id="node-connection-type" defaultValue={selectedNode.data.connectionType ?? ''} disabled={!isAdmin}> 
+                          <option value="">Not specified</option> 
+                          <option value="ethernet">Ethernet</option> 
+                          <option value="wifi">Wi-Fi</option> 
+                          <option value="fiber">Fiber</option> 
+                          <option value="virtual">Virtual</option> 
+                        </select> 
+                        
+                        <label>Location</label> 
+                        <input id="node-location" defaultValue={selectedNode.data.location ?? ''} placeholder="Office, Living room..." disabled={!isAdmin} /> 
+                        
+                        <label>Login</label> 
+                        <input id="node-device-username" defaultValue={selectedNode.data.deviceUsername ?? ''} disabled={!isAdmin} /> 
+                        
+                        <label>Tailscale IP</label> 
+                        <input id="node-tailscale-ip" defaultValue={selectedNode.data.tailscaleIp ?? ''} placeholder="100.x.x.x" disabled={!isAdmin} /> 
+                        
+                        <label>Tailscale MagicDNS</label> 
+                        <input id="node-tailscale-dns" defaultValue={selectedNode.data.tailscaleDns ?? ''} placeholder="computer.tailnet.ts.net" disabled={!isAdmin} /> 
+                        
+                        <label>RDP port</label> 
+                        <input id="node-rdp-port" type="number" defaultValue={selectedNode.data.rdpPort ?? 3389} disabled={!isAdmin} /> 
+                        
+                        <label>RDP username</label> 
+                        <input id="node-rdp-username" defaultValue={selectedNode.data.rdpUsername ?? ''} disabled={!isAdmin} /> 
+                        
+                        <label className="checkbox-row"> 
+                          <input id="node-rdp-enabled" type="checkbox" defaultChecked={selectedNode.data.rdpEnabled ?? false} disabled={!isAdmin} /> 
+                          Enable RDP 
+                        </label> 
+                        
+                        <label>Comment / notes</label> 
+                        <textarea id="node-notes" defaultValue={selectedNode.data.notes ?? ''} placeholder="Device information, configuration notes..." rows={4} disabled={!isAdmin} />
                         <label className="checkbox-row modal-monitor-row">
                           <input id="node-monitor" type="checkbox" defaultChecked={selectedNode.data.monitorEnabled} key={`monitor-modal-${selectedNode.id}`} disabled={!isAdmin} />
                           Ping this node
