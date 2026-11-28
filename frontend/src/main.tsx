@@ -801,8 +801,6 @@ function App() {
       )
     );
 
-    setSelectedNode(updatedNode);
-
     setMessageText(
       `Speed test complete: Download ${updatedNode.data.speedDownloadMbps ?? '-'} Mbps, Upload ${updatedNode.data.speedUploadMbps ?? '-'} Mbps, Ping ${updatedNode.data.speedPingMs ?? '-'} ms`
     );
