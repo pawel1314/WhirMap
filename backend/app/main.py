@@ -99,6 +99,21 @@ class CreateNodePayload(BaseModel):
     label: str = Field(default="New Device", min_length=1)
     type: str = "device"
     ip: str | None = None
+    wan_ip: str | None = None
+    mac_address: str | None = None
+    management_port: int | None = None
+    management_url: str | None = None
+    ssid: str | None = None
+    connection_type: str | None = None
+    location: str | None = None
+    device_username: str | None = None
+    device_password: str | None = None
+    notes: str | None = None
+    tailscale_ip: str | None = None
+    tailscale_dns: str | None = None
+    rdp_enabled: bool = False
+    rdp_port: int = 3389
+    rdp_username: str | None = None
     x: float = 200
     y: float = 200
     monitor_enabled: bool = False
@@ -109,6 +124,21 @@ class PatchNodePayload(BaseModel):
     label: str | None = None
     type: str | None = None
     ip: str | None = None
+    wan_ip: str | None = None
+    mac_address: str | None = None
+    management_port: int | None = None
+    management_url: str | None = None
+    ssid: str | None = None
+    connection_type: str | None = None
+    location: str | None = None
+    device_username: str | None = None
+    device_password: str | None = None
+    notes: str | None = None
+    tailscale_ip: str | None = None
+    tailscale_dns: str | None = None
+    rdp_enabled: bool | None = None
+    rdp_port: int | None = None
+    rdp_username: str | None = None
     x: float | None = None
     y: float | None = None
     monitor_enabled: bool | None = None
@@ -950,6 +980,21 @@ def create_node(map_id: str, payload: CreateNodePayload, _: User = Depends(requi
         label=payload.label,
         type=payload.type,
         ip=payload.ip or None,
+        wan_ip=payload.wan_ip or None,
+        mac_address=payload.mac_address or None,
+        management_port=payload.management_port,
+        management_url=payload.management_url or None,
+        ssid=payload.ssid or None,
+        connection_type=payload.connection_type or None,
+        location=payload.location or None,
+        device_username=payload.device_username or None,
+        device_password=payload.device_password or None,
+        notes=payload.notes or None,
+        tailscale_ip=payload.tailscale_ip or None,
+        tailscale_dns=payload.tailscale_dns or None,
+        rdp_enabled=payload.rdp_enabled,
+        rdp_port=payload.rdp_port,
+        rdp_username=payload.rdp_username or None,
         x=payload.x,
         y=payload.y,
         monitor_enabled=payload.monitor_enabled,
@@ -979,7 +1024,7 @@ def patch_node(node_id: str, payload: PatchNodePayload, _: User = Depends(requir
             node.latency_ms = None
         if key == "monitor_enabled" and value is True and node.status == "disabled":
             node.status = "unknown"
-        setattr(node, key, value if value != "" else None)
+        setattr(node, key, None if isinstance(value, str) and value == "" else value)
     if "group_ids" in data and data["group_ids"] is not None:
         set_node_groups(db, node.id, data["group_ids"])
     node.updated_at = datetime.utcnow()
