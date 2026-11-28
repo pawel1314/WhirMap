@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 import secrets
+from cryptography.fernet import Fernet, InvalidToken
 
 PASSWORD_ITERATIONS = 260_000
 
@@ -30,3 +31,41 @@ def verify_password(password: str, encoded: str) -> bool:
 
 def new_session_token() -> str:
     return secrets.token_urlsafe(40)
+def _credential_cipher() -> Fernet:
+    key = os.environ.get("WHIRMAP_CREDENTIAL_KEY", "").strip()
+
+    if not key:
+        raise RuntimeError(
+            "WHIRMAP_CREDENTIAL_KEY environment variable is not configured"
+        )
+
+    try:
+        return Fernet(key.encode("utf-8"))
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError(
+            "WHIRMAP_CREDENTIAL_KEY is invalid"
+        ) from exc
+
+
+def encrypt_device_password(password: str) -> str:
+    if not password:
+        return ""
+
+    cipher = _credential_cipher()
+    return cipher.encrypt(password.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_device_password(encrypted_password: str) -> str:
+    if not encrypted_password:
+        return ""
+
+    cipher = _credential_cipher()
+
+    try:
+        return cipher.decrypt(
+            encrypted_password.encode("utf-8")
+        ).decode("utf-8")
+    except InvalidToken as exc:
+        raise RuntimeError(
+            "Unable to decrypt device password"
+        ) from exc
