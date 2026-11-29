@@ -1137,7 +1137,7 @@ async def run_node_speedtest(
     node.speed_download_mbps = result["download"]
     node.speed_upload_mbps = result["upload"]
     node.speed_ping_ms = result["ping"]
-    node.speed_jitter_ms = None
+    node.speed_jitter_ms = result["jitter"]
     node.speed_last_checked_at = datetime.utcnow()
     node.updated_at = datetime.utcnow()
 
