@@ -1,6 +1,7 @@
 services:
   whirmap:
     build: .
+    pull_policy: build
     container_name: whiracle-whirmap
     ports:
       - "${APP_PORT:-8080}:8080"
