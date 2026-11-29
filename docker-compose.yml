@@ -5,7 +5,7 @@ services:
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:
-      - ./data:/data
+      - /volume1/Docker/WhirMap/data:/data
     cap_add:
       - NET_RAW
     environment:
