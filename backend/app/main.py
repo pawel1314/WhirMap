@@ -1112,7 +1112,7 @@ async def run_node_speedtest(
     if not node:
         raise HTTPException(status_code=404, detail="Node not found")
 
-           def run_test() -> dict[str, float]:
+    def run_test() -> dict[str, float]:
                     tester = speedtest.Speedtest()
                     tester.get_best_server()
             
