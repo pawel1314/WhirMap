@@ -1112,55 +1112,53 @@ async def run_node_speedtest(
     if not node:
         raise HTTPException(status_code=404, detail="Node not found")
 
-    def run_test() -> dict[str, float]:
-    tester = speedtest.Speedtest()
-    tester.get_best_server()
+           def run_test() -> dict[str, float]:
+        tester = speedtest.Speedtest()
+        tester.get_best_server()
 
-    download_bps = tester.download()
-    upload_bps = tester.upload()
+        download_bps = tester.download()
+        upload_bps = tester.upload()
 
-    ping_result = subprocess.run(
-        ["ping", "-c", "5", "-W", "2", "1.1.1.1"],
-        capture_output=True,
-        text=True,
-        timeout=15,
-        check=False,
-    )
-
-    ping_samples = [
-        float(value)
-        for value in re.findall(
-            r"time=([\d.]+)\s*ms",
-            ping_result.stdout,
+        ping_result = subprocess.run(
+            ["ping", "-c", "5", "-W", "2", "1.1.1.1"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
         )
-    ]
 
-    if ping_samples:
-        ping_ms = sum(ping_samples) / len(ping_samples)
+        ping_samples = [
+            float(value)
+            for value in re.findall(
+                r"time=([\d.]+)\s*ms",
+                ping_result.stdout,
+            )
+        ]
 
-        if len(ping_samples) > 1:
-            jitter_ms = sum(
-                abs(ping_samples[index] - ping_samples[index - 1])
-                for index in range(1, len(ping_samples))
-            ) / (len(ping_samples) - 1)
+        if ping_samples:
+            ping_ms = sum(ping_samples) / len(ping_samples)
+
+            if len(ping_samples) > 1:
+                jitter_ms = sum(
+                    abs(
+                        ping_samples[index]
+                        - ping_samples[index - 1]
+                    )
+                    for index in range(1, len(ping_samples))
+                ) / (len(ping_samples) - 1)
+            else:
+                jitter_ms = 0.0
         else:
-            jitter_ms = 0.0
-    else:
-        raise RuntimeError("Unable to measure ping to 1.1.1.1")
-
-    return {
-        "download": round(download_bps / 1_000_000, 2),
-        "upload": round(upload_bps / 1_000_000, 2),
-        "ping": round(ping_ms, 2),
-        "jitter": round(jitter_ms, 2),
-    }
+            raise RuntimeError(
+                "Unable to measure ping to 1.1.1.1"
+            )
 
         return {
             "download": round(download_bps / 1_000_000, 2),
             "upload": round(upload_bps / 1_000_000, 2),
             "ping": round(ping_ms, 2),
+            "jitter": round(jitter_ms, 2),
         }
-
     try:
         result = await asyncio.to_thread(run_test)
     except Exception as exc:
